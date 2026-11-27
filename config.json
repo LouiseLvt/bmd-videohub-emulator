@@ -1,0 +1,7 @@
+{
+  "apiPort": 1111,
+  "webPort": 1011,
+  "host": "0.0.0.0",
+  "persistState": true,
+  "stateFile": "data/state.json"
+}

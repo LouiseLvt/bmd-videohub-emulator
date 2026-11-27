@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Videohub Emulator</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo-mark"></span>
+    <div>
+      <div class="brand-title">Videohub Emulator</div>
+      <div class="brand-sub" id="brandSub">connecting…</div>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button data-tab="router" class="active">Router</button>
+    <button data-tab="matrix">Matrix</button>
+    <button data-tab="labels">Labels</button>
+    <button data-tab="status">Signals &amp; Status</button>
+    <button data-tab="clients">Clients &amp; Log</button>
+    <button data-tab="settings">Device Settings</button>
+  </nav>
+  <div class="top-right">
+    <span class="pill" id="apiPill" title="Videohub Ethernet Protocol (TCP)">TCP <b>—</b></span>
+    <span class="pill" id="clientsPill">0 clients</span>
+    <span class="conn-dot" id="connDot" title="Live connection to emulator"></span>
+    <a class="btn" href="/docs" target="_blank">API Docs ↗</a>
+  </div>
+</header>
+
+<main>
+  <!-- ================= ROUTER ================= -->
+  <section class="tab active" id="tab-router">
+    <div class="rack">
+      <div class="rack-ear"><i></i><i></i></div>
+      <div class="face">
+        <div class="face-id">
+          <div class="face-model" id="faceModel">—</div>
+          <div class="face-friendly" id="faceFriendly">—</div>
+          <div class="face-leds">
+            <span class="led on" id="ledPower">POWER</span>
+            <span class="led" id="ledNet">NETWORK</span>
+            <span class="led" id="ledTake">TAKE MODE</span>
+          </div>
+        </div>
+        <div class="lcd" id="lcd">
+          <span class="k">DEST</span><span class="v" id="lcdDest">—</span>
+          <span class="k">SRC</span><span class="v src" id="lcdSrc">—</span>
+        </div>
+        <div class="face-actions">
+          <button class="hw-btn take" id="btnTake" disabled title="Enter">TAKE</button>
+          <button class="hw-btn" id="btnLock" title="Lock / unlock the selected destination from the front panel">LOCK</button>
+          <button class="hw-btn" id="btnTakeMode" title="Toggle take mode (also settable over the protocol: CONFIGURATION / Take Mode)">TAKE MODE</button>
+        </div>
+      </div>
+      <div class="rack-ear"><i></i><i></i></div>
+    </div>
+
+    <div class="router-cols">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Destinations</h2>
+          <div class="seg" id="destTypes"></div>
+          <span class="spacer"></span>
+          <input type="text" class="filter" id="destFilter" placeholder="Filter…">
+        </div>
+        <div class="btn-grid" id="destGrid"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Sources</h2>
+          <span class="muted small" id="srcHint"></span>
+          <span class="spacer"></span>
+          <input type="text" class="filter" id="srcFilter" placeholder="Filter…">
+        </div>
+        <div class="btn-grid" id="srcGrid"></div>
+      </div>
+    </div>
+    <p class="muted small">Click a destination, then a source. With take mode on, the route is staged until you press <b>TAKE</b> (<kbd>Enter</kbd>, <kbd>Esc</kbd> to cancel).
+      🔒 amber = locked by this panel, 🔒 red = locked by a remote client (routes to it are refused, like on real hardware).</p>
+  </section>
+
+  <!-- ================= MATRIX ================= -->
+  <section class="tab" id="tab-matrix">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Crosspoint matrix</h2>
+        <div class="seg" id="matrixTypes"></div>
+        <span class="spacer"></span>
+        <label class="row small muted">Zoom <input type="range" id="zoom" min="12" max="40" value="22"></label>
+      </div>
+      <div class="matrix-info" id="matrixInfo">Rows are destinations, columns are sources. Click a crosspoint to route.</div>
+      <div class="matrix-wrap" id="matrixWrap"><div class="matrix-spacer" id="matrixSpacer"><canvas id="matrixCanvas"></canvas></div></div>
+    </div>
+  </section>
+
+  <!-- ================= LABELS ================= -->
+  <section class="tab" id="tab-labels">
+    <div class="panel-head">
+      <h2>Labels</h2>
+      <span class="muted small">Changes are pushed to every connected client immediately, like a label edit in Videohub Setup.</span>
+      <span class="spacer"></span>
+      <button class="btn danger sm" id="resetLabels">Reset all labels</button>
+    </div>
+    <div class="cards" id="labelCards"></div>
+  </section>
+
+  <!-- ================= STATUS ================= -->
+  <section class="tab" id="tab-status">
+    <div class="panel-head">
+      <h2>Signals &amp; status</h2>
+      <span class="muted small">Simulate interface/signal state. These blocks are read-only over TCP; changes are broadcast to clients.</span>
+    </div>
+    <div class="note info hidden" id="statusDisabled">Status blocks are disabled in Device Settings, so clients don't receive VIDEO INPUT/OUTPUT STATUS.</div>
+    <div class="cards" id="statusCards"></div>
+  </section>
+
+  <!-- ================= CLIENTS ================= -->
+  <section class="tab" id="tab-clients">
+    <div class="panel">
+      <div class="panel-head"><h2>Connected clients</h2><span class="muted small" id="clientsHint"></span></div>
+      <div class="scroll-table" style="max-height:220px">
+        <table class="tbl">
+          <thead><tr><th>ID</th><th>Type</th><th>Remote</th><th>Connected</th><th>Commands</th><th>In / Out</th><th>Locks</th><th></th></tr></thead>
+          <tbody id="clientsBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Protocol traffic</h2>
+        <span class="muted small">→ received from client · ← sent by emulator · ! event/explanation</span>
+        <span class="spacer"></span>
+        <input type="text" id="logFilter" placeholder="Filter (text or client id)…" style="width:220px">
+        <label class="check small"><input type="checkbox" id="logHidePrelude" checked> hide preludes</label>
+        <label class="check small"><input type="checkbox" id="logPause"> pause</label>
+        <button class="btn sm" id="logClear">Clear</button>
+      </div>
+      <div class="log" id="log"></div>
+    </div>
+  </section>
+
+  <!-- ================= SETTINGS ================= -->
+  <section class="tab" id="tab-settings">
+    <div class="panel">
+      <div class="panel-head"><h2>Device</h2><span class="spacer"></span>
+        <label class="field" style="flex-direction:row;align-items:center;gap:8px">Preset
+          <select id="presetSel"></select></label>
+      </div>
+      <form id="deviceForm" class="form-grid" autocomplete="off">
+        <label class="field">Model name<input type="text" name="modelName"></label>
+        <label class="field">Friendly name<input type="text" name="friendlyName"></label>
+        <label class="field">Unique ID (12 hex)<input type="text" name="uniqueId" maxlength="12"></label>
+        <label class="field">Protocol version<input type="text" name="protocolVersion"></label>
+        <label class="field">Video inputs<input type="number" name="inputs" min="1" max="1024"></label>
+        <label class="field">Video outputs<input type="number" name="outputs" min="1" max="1024"></label>
+        <label class="field">Monitoring outputs<input type="number" name="monitoring" min="0" max="1024"></label>
+        <label class="field">Serial ports (RS-422)<input type="number" name="serial" min="0" max="1024"></label>
+        <label class="field">Processing units<input type="number" name="processing" min="0" max="1024"></label>
+        <label class="field">Frame buffers<input type="number" name="frames" min="0" max="1024"></label>
+        <label class="field">Device present
+          <select name="devicePresent"><option value="true">true</option><option value="false">false (no device)</option><option value="needs_update">needs_update</option></select></label>
+        <div class="field" style="justify-content:flex-end;gap:6px">
+          <label class="check"><input type="checkbox" name="takeMode"> Take mode</label>
+          <label class="check"><input type="checkbox" name="statusBlocks"> Send status blocks</label>
+          <label class="check"><input type="checkbox" name="alarms"> Send ALARM STATUS</label>
+        </div>
+      </form>
+      <div class="row" style="margin-top:14px">
+        <button class="btn primary" id="applyDevice">Apply</button>
+        <span class="muted small">Changing size, model or protocol options disconnects TCP clients (like a router reboot) so they re-read the prelude. Existing labels and routes are kept where they still fit.</span>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top:14px">
+      <div class="panel">
+        <div class="panel-head"><h2>Ports</h2></div>
+        <div id="portsInfo" class="small"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Reset</h2></div>
+        <div class="row">
+          <button class="btn danger" data-reset="routing">Reset routing (1→1)</button>
+          <button class="btn danger" data-reset="locks">Clear all locks</button>
+          <button class="btn danger" data-reset="status">Reset status</button>
+          <button class="btn danger" data-reset="all">Factory reset all</button>
+        </div>
+        <p class="muted small" id="persistInfo"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="toast"></div>
+<script src="/app.js"></script>
+</body>
+</html>

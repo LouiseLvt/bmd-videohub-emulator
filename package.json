@@ -1,0 +1,14 @@
+{
+  "name": "videohub-emulator",
+  "version": "1.0.0",
+  "description": "Blackmagic Videohub router emulator: TCP Videohub Ethernet Protocol, web control panel and interactive API docs. No dependencies.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=14"
+  },
+  "license": "MIT",
+  "private": true
+}

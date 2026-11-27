@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>API Docs – Videohub Emulator</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    body { overflow-y: scroll; }
+    .docs { display: grid; grid-template-columns: 230px minmax(0, 1fr) 460px; gap: 0; min-height: calc(100vh - 53px); }
+    @media (max-width: 1350px) { .docs { grid-template-columns: 200px minmax(0, 1fr); } .console-col { grid-column: 1 / -1; position: static !important; height: 560px !important; } }
+    @media (max-width: 800px) { .docs { grid-template-columns: 1fr; } .nav { display: none; } }
+    .nav { position: sticky; top: 53px; height: calc(100vh - 53px); overflow: auto; padding: 16px 10px 40px 16px; border-right: 1px solid var(--line); font-size: 13px; }
+    .nav h4 { margin: 16px 0 6px; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--dim); }
+    .nav a { display: flex; gap: 6px; align-items: center; color: var(--muted); text-decoration: none; padding: 3px 6px; border-radius: 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .nav a:hover { color: var(--text); background: var(--panel); }
+    .content { padding: 22px 28px 80px; min-width: 0; }
+    .content h1 { font-size: 24px; margin: 0 0 6px; }
+    .content h2 { font-size: 19px; margin: 40px 0 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+    .content h2:first-of-type { border-top: 0; }
+    .content p, .content li { color: #c8ced8; max-width: 860px; }
+    .content code { background: var(--bg-2); border: 1px solid var(--line); padding: 0 4px; border-radius: 4px; font-size: 12.5px; }
+    pre.code { background: #0a0c0f; border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; overflow: auto; font-size: 12.5px; margin: 8px 0; color: #cdd5e0; }
+    .kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; font-size: 13px; }
+    .kv b { font-family: var(--mono); color: var(--accent-2); font-weight: 500; }
+    .ep { border: 1px solid var(--line); border-radius: 8px; margin: 12px 0; background: var(--panel); scroll-margin-top: 70px; }
+    .ep > summary { list-style: none; cursor: pointer; padding: 10px 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .ep > summary::-webkit-details-marker { display: none; }
+    .ep[open] > summary { border-bottom: 1px solid var(--line); }
+    .ep .body { padding: 12px 14px 14px; }
+    .ep .title { font-family: var(--mono); font-size: 13.5px; }
+    .ep .desc { color: var(--muted); font-size: 13px; }
+    .m { font: 700 11px var(--mono); padding: 3px 7px; border-radius: 4px; min-width: 58px; text-align: center; }
+    .m.GET { background: #1d3b2e; color: #6ee7a8; } .m.POST { background: #1d2f4a; color: #7cb8ff; }
+    .m.PUT { background: #47381a; color: #ffcf7a; } .m.DELETE { background: #4a1f1f; color: #ff9b9b; }
+    .m.TCP { background: #2f2448; color: #c6a8ff; }
+    .badge { font-size: 11px; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--line-2); color: var(--muted); }
+    .badge.on { border-color: #2f6b4f; color: #6ee7a8; } .badge.off { border-color: #6a2b2b; color: #ff9b9b; }
+    .try { display: grid; gap: 8px; margin-top: 10px; }
+    .try .url { display: flex; gap: 6px; align-items: center; }
+    .try .url input { flex: 1; font-family: var(--mono); font-size: 13px; }
+    .resp { margin-top: 6px; }
+    .resp .meta { font: 12px var(--mono); color: var(--muted); display: flex; gap: 12px; }
+    .resp .meta .s2 { color: var(--ok); } .resp .meta .s4, .resp .meta .s5 { color: var(--bad); }
+    .resp pre { max-height: 360px; }
+    .ex-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    table.params { width: 100%; border-collapse: collapse; font-size: 13px; margin: 6px 0; }
+    table.params td, table.params th { border-bottom: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; }
+    table.params th { color: var(--muted); font-weight: 500; font-size: 12px; }
+    table.params td:first-child { font-family: var(--mono); color: var(--accent-2); white-space: nowrap; }
+
+    .console-col { position: sticky; top: 53px; height: calc(100vh - 53px); border-left: 1px solid var(--line); display: flex; flex-direction: column; background: #0d0f13; }
+    .console-head { padding: 10px 12px; border-bottom: 1px solid var(--line); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .console-head h3 { margin: 0; font-size: 14px; }
+    .console-out { flex: 1; overflow: auto; padding: 8px 12px; font: 12.5px/1.45 var(--mono); white-space: pre-wrap; word-break: break-word; }
+    .console-out .tx { color: #7cb8ff; } .console-out .ack { color: var(--ok); font-weight: 700; } .console-out .nak { color: var(--bad); font-weight: 700; }
+    .console-out .hdr { color: var(--accent-2); } .console-out .cnote { color: var(--warn); font-style: italic; } .console-out .sys { color: var(--dim); }
+    .console-in { border-top: 1px solid var(--line); padding: 10px 12px; display: grid; gap: 8px; }
+    .console-in textarea { min-height: 96px; }
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo-mark"></span><div><div class="brand-title">Videohub Emulator · API Docs</div><div class="brand-sub" id="brandSub">—</div></div></div>
+  <div class="top-right">
+    <span class="pill" id="apiPill">TCP <b>—</b></span>
+    <a class="btn" href="/" target="_blank">Control panel ↗</a>
+  </div>
+</header>
+
+<div class="docs">
+  <nav class="nav" id="nav"></nav>
+  <div class="content" id="content"></div>
+  <aside class="console-col">
+    <div class="console-head">
+      <h3>Protocol console</h3>
+      <span class="conn-dot" id="cDot" title="Session state"></span>
+      <span class="muted small mono" id="cId">not connected</span>
+      <span class="spacer" style="flex:1"></span>
+      <button class="btn sm" id="cConnect">Connect</button>
+      <button class="btn sm" id="cClear">Clear</button>
+    </div>
+    <div class="console-out" id="cOut"><span class="sys">This is a live client of the emulator, handled by the same code as a TCP connection on port —.
+Press Connect (or any "Try it" button) to receive the prelude, then type a block and press Send (Ctrl+Enter).
+Broadcasts caused by other clients (or the control panel) show up here too.
+</span></div>
+    <div class="console-in">
+      <textarea id="cIn" spellcheck="false" placeholder="VIDEO OUTPUT ROUTING:&#10;0 1&#10;"></textarea>
+      <div class="row">
+        <button class="btn primary sm" id="cSend">Send ⏎</button>
+        <label class="check small"><input type="checkbox" id="cTerm" checked> add blank line terminator</label>
+        <label class="check small"><input type="checkbox" id="cPrelude"> show prelude</label>
+      </div>
+    </div>
+  </aside>
+</div>
+<div id="toast"></div>
+<script src="/docs.js"></script>
+</body>
+</html>
